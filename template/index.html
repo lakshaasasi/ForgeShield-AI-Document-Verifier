@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ForgeShield — AI Document Verifier</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#060d1f;color:#e2e8f0;min-height:100vh;}
+header{background:#0b1739;border-bottom:1px solid #1e3a8a;padding:14px 40px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:100;}
+.logo{width:44px;height:44px;background:#1e3a8a;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;}
+.brand h1{font-size:20px;color:#60a5fa;font-weight:600;}
+.brand p{font-size:11px;color:#475569;}
+.nav-badges{margin-left:auto;display:flex;gap:8px;}
+.nbadge{background:#0f2460;color:#93c5fd;font-size:11px;padding:4px 12px;border-radius:20px;border:1px solid #1e3a8a;}
+.nbadge.green{background:#052e16;color:#4ade80;border-color:#166534;}
+.hero{text-align:center;padding:50px 20px 30px;}
+.hero h2{font-size:32px;font-weight:700;color:#f1f5f9;line-height:1.3;}
+.hero h2 span{color:#3b82f6;}
+.hero p{color:#64748b;margin-top:10px;font-size:15px;}
+.stats-row{display:flex;justify-content:center;gap:24px;margin-top:24px;flex-wrap:wrap;}
+.stat{background:#0b1739;border:1px solid #1e3a8a;border-radius:12px;padding:14px 24px;text-align:center;}
+.stat-num{font-size:22px;font-weight:700;color:#3b82f6;}
+.stat-label{font-size:11px;color:#475569;margin-top:2px;}
+.container{max-width:900px;margin:0 auto;padding:0 20px 60px;}
+.upload-card{background:#0b1739;border:2px dashed #1e3a8a;border-radius:20px;padding:44px;text-align:center;transition:border-color 0.3s;}
+.upload-card:hover{border-color:#3b82f6;}
+.upload-icon{font-size:52px;margin-bottom:16px;}
+.upload-card h3{color:#93c5fd;font-size:20px;margin-bottom:8px;}
+.upload-card p{color:#475569;font-size:13px;margin-bottom:8px;}
+.formats{display:flex;justify-content:center;gap:8px;margin-bottom:24px;flex-wrap:wrap;}
+.fmt-badge{background:#0f2460;color:#93c5fd;font-size:11px;padding:3px 10px;border-radius:12px;border:1px solid #1e3a8a;}
+#file-input{display:none;}
+.file-label{display:inline-flex;align-items:center;gap:8px;background:#1e3a8a;color:#bfdbfe;padding:12px 28px;border-radius:10px;cursor:pointer;font-size:14px;border:1px solid #3b82f6;transition:all 0.2s;}
+.file-label:hover{background:#2563eb;color:#fff;}
+#file-name{color:#60a5fa;font-size:13px;margin-top:10px;}
+#preview-box{display:none;margin-top:20px;border-radius:12px;overflow:hidden;border:1px solid #1e3a8a;}
+#preview-box img{width:100%;max-height:200px;object-fit:contain;background:#040810;}
+.preview-label{background:#0b1739;text-align:center;font-size:12px;color:#475569;padding:6px;}
+.progress-box{display:none;margin-top:20px;}
+.prog-steps{display:flex;justify-content:space-between;margin-bottom:10px;}
+.prog-step{font-size:11px;color:#334155;text-align:center;flex:1;transition:color 0.3s;}
+.prog-step.active{color:#60a5fa;font-weight:600;}
+.prog-bar-bg{background:#060d1f;border-radius:20px;height:8px;border:1px solid #1e3a8a;overflow:hidden;}
+.prog-bar-fill{height:100%;width:0%;background:#3b82f6;border-radius:20px;transition:width 0.5s ease;}
+.prog-text{text-align:center;font-size:12px;color:#475569;margin-top:8px;}
+.submit-btn{display:block;width:100%;margin-top:20px;background:#1e3a8a;color:#fff;border:none;padding:15px;border-radius:12px;font-size:16px;cursor:pointer;transition:background 0.2s;}
+.submit-btn:hover{background:#2563eb;}
+.error-box{background:#1a0505;border:1px solid #dc2626;border-radius:12px;padding:16px;margin-top:20px;color:#f87171;font-size:14px;}
+.result-card{margin-top:30px;border-radius:20px;padding:30px;border:1px solid;}
+.risk-high{background:#130a0a;border-color:#dc2626;}
+.risk-medium{background:#13100a;border-color:#f59e0b;}
+.risk-low{background:#0a130c;border-color:#16a34a;}
+.result-header{display:flex;align-items:center;gap:14px;margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid rgba(255,255,255,0.05);}
+.risk-icon{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;}
+.risk-high .risk-icon{background:#450a0a;}
+.risk-medium .risk-icon{background:#451a00;}
+.risk-low .risk-icon{background:#052e16;}
+.result-title{font-size:20px;font-weight:700;}
+.risk-high .result-title{color:#f87171;}
+.risk-medium .result-title{color:#fbbf24;}
+.risk-low .result-title{color:#4ade80;}
+.result-sub{font-size:13px;color:#475569;margin-top:3px;}
+.meta-row{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;}
+.meta-chip{background:#0b1739;border:1px solid #1e3a8a;border-radius:8px;padding:8px 14px;font-size:12px;}
+.meta-chip span{color:#60a5fa;font-weight:600;}
+.conf-row{display:flex;align-items:center;gap:12px;margin-bottom:24px;}
+.conf-label{font-size:13px;color:#475569;white-space:nowrap;}
+.conf-bar-bg{flex:1;background:#060d1f;border-radius:20px;height:10px;border:1px solid #1e3a8a;}
+.conf-bar-fill{height:100%;border-radius:20px;}
+.risk-high .conf-bar-fill{background:#dc2626;}
+.risk-medium .conf-bar-fill{background:#f59e0b;}
+.risk-low .conf-bar-fill{background:#16a34a;}
+.conf-pct{font-size:15px;font-weight:700;}
+.risk-high .conf-pct{color:#f87171;}
+.risk-medium .conf-pct{color:#fbbf24;}
+.risk-low .conf-pct{color:#4ade80;}
+.section-title{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#334155;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.section-title::after{content:'';flex:1;height:1px;background:#1e293b;}
+.reason-card{background:#0b1739;border-radius:10px;padding:14px 16px;margin-bottom:10px;display:flex;gap:12px;align-items:flex-start;}
+.reason-icon{font-size:18px;flex-shrink:0;margin-top:1px;}
+.reason-tech{font-size:13px;color:#93c5fd;font-weight:500;margin-bottom:4px;}
+.reason-simple{font-size:12px;color:#64748b;line-height:1.6;}
+.heatmap-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px;}
+.hmap-box{border-radius:12px;overflow:hidden;border:1px solid #1e3a8a;}
+.hmap-box img{width:100%;max-height:200px;object-fit:contain;background:#040810;display:block;}
+.hmap-label{background:#0b1739;text-align:center;font-size:11px;color:#475569;padding:7px;}
+.legend-box{background:#0b1739;border:1px solid #1e3a8a;border-radius:12px;padding:16px;}
+.legend-title{font-size:12px;color:#93c5fd;margin-bottom:12px;font-weight:500;}
+.legend-item{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:12px;color:#64748b;}
+.legend-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;}
+.legend-bar-wrap{margin:12px 0;}
+.legend-bar{height:10px;border-radius:6px;background:linear-gradient(to right,#00aa44,#ffcc00,#ff2200);}
+.legend-ends{display:flex;justify-content:space-between;font-size:11px;color:#334155;margin-top:4px;}
+.text-preview{background:#040810;border:1px solid #1e293b;border-radius:10px;padding:14px;font-size:12px;color:#475569;font-family:monospace;max-height:80px;overflow:hidden;line-height:1.6;margin-top:12px;}
+.download-btn{display:inline-flex;align-items:center;gap:8px;margin-top:20px;background:#052e16;color:#4ade80;border:1px solid #166534;padding:10px 22px;border-radius:10px;font-size:13px;cursor:pointer;transition:background 0.2s;}
+.download-btn:hover{background:#14532d;}
+footer{text-align:center;padding:30px;color:#1e293b;font-size:12px;border-top:1px solid #0b1739;margin-top:20px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🛡️</div>
+  <div class="brand">
+    <h1>ForgeShield</h1>
+    <p>AI Document Verifier — NIT Hackathon 2025</p>
+  </div>
+  <div class="nav-badges">
+    <span class="nbadge">Track C</span>
+    <span class="nbadge green">● Live</span>
+  </div>
+</header>
+
+<div class="hero">
+  <h2>Detect <span>Forged Documents</span><br>with Explainable AI</h2>
+  <p>Upload any certificate, marksheet, or ID — get instant AI analysis with heatmaps</p>
+  <div class="stats-row">
+    <div class="stat"><div class="stat-num">6+</div><div class="stat-label">Languages Supported</div></div>
+    <div class="stat"><div class="stat-num">4</div><div class="stat-label">Detection Methods</div></div>
+    <div class="stat"><div class="stat-num">PDF+IMG</div><div class="stat-label">File Formats</div></div>
+    <div class="stat"><div class="stat-num">100%</div><div class="stat-label">Explainable AI</div></div>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="upload-card">
+    <div class="upload-icon">🔍</div>
+    <h3>Upload Your Document</h3>
+    <p>Supports multiple formats and regional languages</p>
+    <div class="formats">
+      <span class="fmt-badge">📄 PDF</span>
+      <span class="fmt-badge">🖼️ JPG</span>
+      <span class="fmt-badge">🖼️ PNG</span>
+      <span class="fmt-badge">🌐 Tamil</span>
+      <span class="fmt-badge">🌐 Hindi</span>
+      <span class="fmt-badge">🌐 Telugu</span>
+      <span class="fmt-badge">🌐 More...</span>
+    </div>
+
+    {% if error %}
+    <div class="error-box">❌ {{ error }}</div>
+    {% endif %}
+
+    <form method="POST" enctype="multipart/form-data" id="upload-form">
+      <label class="file-label" for="file-input">📂 Choose File</label>
+      <input type="file" id="file-input" name="document"
+             accept=".jpg,.jpeg,.png,.pdf,.bmp,.tiff" required/>
+      <div id="file-name">No file chosen</div>
+
+      <div id="preview-box">
+        <img id="preview-img" src="" alt="Preview"/>
+        <div class="preview-label">Document Preview</div>
+      </div>
+
+      <div class="progress-box" id="progress-box">
+        <div class="prog-steps">
+          <div class="prog-step" id="s1">📥 Loading</div>
+          <div class="prog-step" id="s2">🔬 Analyzing</div>
+          <div class="prog-step" id="s3">🌐 OCR Scan</div>
+          <div class="prog-step" id="s4">🔥 Heatmap</div>
+          <div class="prog-step" id="s5">✅ Done</div>
+        </div>
+        <div class="prog-bar-bg">
+          <div class="prog-bar-fill" id="prog-fill"></div>
+        </div>
+        <div class="prog-text" id="prog-text">Initializing AI analysis...</div>
+      </div>
+
+      <button type="submit" class="submit-btn">🔎 Verify Document Now</button>
+    </form>
+  </div>
+
+  {% if result %}
+  <!-- BUG 3 FIXED: Safe fallback for risk_level -->
+  <div class="result-card risk-{{ result.risk_level|lower if result.risk_level else 'low' }}">
+
+    <div class="result-header">
+      <div class="risk-icon">
+        {% if result.risk_level == 'HIGH' %}🚨
+        {% elif result.risk_level == 'MEDIUM' %}⚠️
+        {% else %}✅{% endif %}
+      </div>
+      <div>
+        <div class="result-title">
+          {% if result.risk_level == 'HIGH' %}HIGH RISK — Document Likely Forged
+          {% elif result.risk_level == 'MEDIUM' %}MEDIUM RISK — Document Needs Review
+          {% else %}LOW RISK — Document Looks Genuine{% endif %}
+        </div>
+        <div class="result-sub">
+          {% if result.risk_level == 'HIGH' %}This document shows strong signs of tampering. Do not accept without physical verification.
+          {% elif result.risk_level == 'MEDIUM' %}Some suspicious patterns were found. Manual review is recommended.
+          {% else %}No major issues detected. Document appears authentic.{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="meta-row">
+      <div class="meta-chip">File Type: <span>{{ result.file_type|upper if result.file_type else 'IMAGE' }}</span></div>
+      <div class="meta-chip">Language: <span>{{ result.language if result.language else 'Unknown' }}</span></div>
+      <div class="meta-chip">Risk Level: <span>{{ result.risk_level if result.risk_level else 'LOW' }}</span></div>
+      <div class="meta-chip">Checks Run: <span>4</span></div>
+    </div>
+
+    <div class="conf-row">
+      <span class="conf-label">Forgery Score</span>
+      <div class="conf-bar-bg">
+        <div class="conf-bar-fill" style="width:{{ result.confidence }}%"></div>
+      </div>
+      <span class="conf-pct">{{ result.confidence }}%</span>
+    </div>
+
+    <div class="section-title">What the AI Found</div>
+    {% if result.reasons %}
+      <!-- BUG 1 FIXED: use length check instead of 'is defined' -->
+      {% for i in range(result.reasons|length) %}
+      <div class="reason-card">
+        <div class="reason-icon">
+          {% if result.risk_level == 'HIGH' %}🔴
+          {% elif result.risk_level == 'MEDIUM' %}🟡
+          {% else %}🟢{% endif %}
+        </div>
+        <div>
+          <div class="reason-tech">{{ result.reasons[i] }}</div>
+          {% if result.simple_reasons and i < result.simple_reasons|length %}
+          <div class="reason-simple">{{ result.simple_reasons[i] }}</div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="reason-card">
+        <div class="reason-icon">🟢</div>
+        <div>
+          <div class="reason-tech">✅ No suspicious patterns detected</div>
+          <div class="reason-simple">The document passed all 4 AI checks. It appears to be authentic.</div>
+        </div>
+      </div>
+    {% endif %}
+
+    {% if result.extracted_text %}
+    <div class="section-title" style="margin-top:20px;">Extracted Text Preview</div>
+    <div class="text-preview">{{ result.extracted_text }}</div>
+    {% endif %}
+
+    {% if result.heatmap %}
+    <div class="section-title" style="margin-top:24px;">Suspicion Heatmap Analysis</div>
+    <div class="heatmap-grid">
+      <div>
+        <div class="hmap-box">
+          <img src="data:image/jpeg;base64,{{ result.heatmap }}" alt="Heatmap"/>
+          <div class="hmap-label">🔥 AI Noise Heatmap</div>
+        </div>
+      </div>
+      <div>
+        {% if result.zone_map %}
+        <div class="hmap-box" style="margin-bottom:10px;">
+          <img src="data:image/jpeg;base64,{{ result.zone_map }}" alt="Zone Map"/>
+          <div class="hmap-label">🗺️ Zone Classification Map</div>
+        </div>
+        {% endif %}
+        <div class="legend-box">
+          <div class="legend-title">Heatmap Legend</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#00aa44"></div>Green — Safe zone, no tampering</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#ffcc00"></div>Yellow — Moderate suspicion</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#ff2200"></div>Red — High suspicion, likely edited</div>
+          <div class="legend-bar-wrap">
+            <div class="legend-bar"></div>
+            <div class="legend-ends"><span>Safe</span><span>Suspicious</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <button class="download-btn" onclick="downloadReport()">
+      📥 Download Analysis Report
+    </button>
+
+  </div>
+  {% endif %}
+
+</div>
+
+<footer>
+  ForgeShield &copy; 2025 — Built for NIT Hackathon Track C |
+  Powered by OpenCV, Tesseract OCR & Python AI
+</footer>
+
+<script>
+const input = document.getElementById('file-input');
+const preview = document.getElementById('preview-img');
+const previewBox = document.getElementById('preview-box');
+const fileName = document.getElementById('file-name');
+const form = document.getElementById('upload-form');
+const progressBox = document.getElementById('progress-box');
+const progText = document.getElementById('prog-text');
+const progFill = document.getElementById('prog-fill');
+
+const steps = ['s1','s2','s3','s4','s5'];
+const stepTexts = [
+  'Loading document...',
+  'Running noise analysis...',
+  'Scanning text with OCR...',
+  'Generating heatmap...',
+  'Finalizing report...'
+];
+const stepWidths = ['20%','40%','60%','80%','95%'];
+
+input.addEventListener('change', function() {
+  const file = this.files[0];
+  if (!file) return;
+  fileName.textContent = file.name;
+  if (file.type.startsWith('image/')) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      preview.src = e.target.result;
+      previewBox.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  } else {
+    previewBox.style.display = 'none';
+    fileName.textContent = '📄 ' + file.name + ' (PDF selected)';
+  }
+});
+
+form.addEventListener('submit', function() {
+  progressBox.style.display = 'block';
+  let i = 0;
+  steps.forEach(s => document.getElementById(s).classList.remove('active'));
+  const interval = setInterval(() => {
+    if (i < steps.length) {
+      document.getElementById(steps[i]).classList.add('active');
+      progText.textContent = stepTexts[i];
+      progFill.style.width = stepWidths[i];
+      i++;
+    } else {
+      clearInterval(interval);
+    }
+  }, 700);
+});
+
+function downloadReport() {
+  const card = document.querySelector('.result-card');
+  if (!card) return;
+  const content = card.innerText;
+  const blob = new Blob(
+    ['FORGESHIELD ANALYSIS REPORT\n' + '='.repeat(40) + '\n\n' + content],
+    {type:'text/plain'}
+  );
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ForgeShield_Report.txt';
+  a.click();
+}
+</script>
+</body>
+</html>
